@@ -1,39 +1,36 @@
-# 🎵 The Magic Music Board
+# The Magic Music Board
 
-> *Move it. Don't think about it. Just feel the music.*
+A circuit that plays a note based on your hand's position. Set a reference point, move your hand up or down, and listen as the pitch changes with every centimeter of movement.
 
-Ever wanted to play an instrument without, you know, actually learning an instrument? Say hello to the Magic Music Board – a circuit that translates your hand movements into ethereal musical notes. It's like a theremin had a baby with a motion sensor, and somehow it actually works.
+## What It Does
 
-## What's the Magic? ✨
+The Magic Music Board lets you control pitch through physical movement. Once you power it on, the circuit locks in your starting position as (0,0). From there, moving your hand up or down changes the pitch – each centimeter of vertical movement equals one semitone. Move up 12cm and you've jumped an octave.
 
-Imagine this: You set down the board, mark your starting position (the sacred 0,0), and now every inch you lift or lower your hand becomes a musical note. Move up? The pitch rises. Move down? It drops. Each centimeter of vertical movement equals one semitone. It's not quite magic, but it *feels* like magic.
+The built-in speaker plays whatever note your hand position corresponds to, giving you a hands-on way to explore pitch and create music through gesture.
 
-The built-in speaker does the rest – turning your chaotic hand flailing into weirdly beautiful melodies. Sometimes they're intentional. Sometimes... they're abstract art.
+## How It Works
 
-## How It Works 🎼
+1. **Calibration** – When powered up, the circuit records your current hand position as the reference point (0,0).
 
-1. **Ground Zero** – When you power it up, the circuit initializes your current hand position as the reference point (0,0). This is your musical home.
+2. **Position Tracking** – An inertial measurement unit (IMU) continuously measures where your hand is relative to that starting position.
 
-2. **IMU to the Rescue** – An inertial measurement unit (IMU) constantly watches where you are relative to that starting position. It's like having a musical GPS that measures how high or low you go.
+3. **Height to Pitch** – The magic formula is simple: 1cm vertical movement = 1 semitone. Your height above or below the reference point directly determines the pitch.
 
-3. **Height = Pitch** – Here's where the magic lives: every 1cm of vertical movement = 1 semitone of musical shift. Go up 12cm, and you've climbed an octave. It's that simple.
+4. **Audio Output** – The board's speaker converts these measurements into sound. Move your hand, and the pitch changes in real time.
 
-4. **Speaker Speaks** – The board's built-in speaker converts all these measurements into actual sound waves. Not MIDI files. Not synthesizers. Just pure, unapologetic audio.
+5. **Play** – Move your hand around freely and create melodies based on your movements.
 
-5. **Play** – Move your hand around. Weird sounds come out. You're now a musician.
+## Getting Started
 
-## Getting Started 🚀
+Check the `platformio.ini` for your board configuration. Make sure your IMU is properly calibrated before you start playing around with it so the pitch tracking is accurate.
 
-Check the `platformio.ini` for your board configuration, and make sure your IMU is properly calibrated before your first performance. The last thing you want is your theremin playing a completely different song than your hands are trying to make.
+## Use Cases
 
-## The Vibe 🎸
-
-This is a project that exists at the intersection of "why would you build this?" and "why haven't we built this sooner?" It's perfect for:
-- Impressing people at parties (results may vary)
-- Creating experimental soundscapes
-- Understanding how IMU sensors work in a *weirdly musical* way
-- Just messing around with something cool
+- Build intuition for how pitch relates to physical height
+- Create experimental or improvisational soundscapes
+- Explore theremin-like instrument control using motion sensors
+- Just have fun with gesture-based music
 
 ---
 
-**Disclaimer:** Your neighbors might not appreciate your newfound musical talents. You've been warned.
+**Note:** Sound quality and accuracy improve with proper IMU calibration and a stable reference position.
