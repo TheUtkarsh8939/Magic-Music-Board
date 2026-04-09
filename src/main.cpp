@@ -52,6 +52,7 @@ static float posY = 0.0f;
 static uint8_t stillFrames = 0;
 static bool wasTouched = false;
 static float lastFrequencyHz = 0.0f;
+static uint32_t packetId = 0;  // Incremental packet ID for serial packets
 
 bool i2cReadBytes(uint8_t reg, uint8_t *buffer, uint8_t len);
 float vecNorm3(float x, float y, float z);
@@ -59,7 +60,7 @@ float frequencyFromYcm(float y_cm);
 void zeroPositionReference();
 void setupSpeakerPwm();
 void driveSpeakerFrequency(float frequencyHz);
-
+void sendFrequencyPacket(uint32_t id, float frequencyHz);
 void mapMountedAxes(float sensorAx, float sensorAy, float sensorAz, float *worldX,
                     float *worldY) {
   // Sensor is mounted 90 degrees with pins facing downward.
@@ -110,7 +111,6 @@ bool calibrateReference() {
   float sumGy = 0.0f;
   float sumGz = 0.0f;
 
-  Serial.println("Keep IMU still: calibrating 0,0 reference...");
   for (int i = 0; i < CALIBRATION_SAMPLES; i++) {
     uint8_t raw[14];
     if (!i2cReadBytes(REG_ACCEL_XOUT_H, raw, 14)) {
@@ -176,6 +176,31 @@ void driveSpeakerFrequency(float frequencyHz) {
   ledcWrite(SPEAKER_CHANNEL, 128);
 }
 
+void sendFrequencyPacket(uint32_t id, float frequencyHz) {
+  // Framed binary packet format (10 bytes total):
+  // [0xA5][0x5A][PACKET_ID uint32 LE][FREQUENCY float32 LE]
+  uint8_t packet[10];
+
+  packet[0] = 0xA5;
+  packet[1] = 0x5A;
+  packet[2] = (uint8_t)(id & 0xFF);
+  packet[3] = (uint8_t)((id >> 8) & 0xFF);
+  packet[4] = (uint8_t)((id >> 16) & 0xFF);
+  packet[5] = (uint8_t)((id >> 24) & 0xFF);
+
+  union {
+    float value;
+    uint8_t bytes[4];
+  } freq;
+  freq.value = frequencyHz;
+  packet[6] = freq.bytes[0];
+  packet[7] = freq.bytes[1];
+  packet[8] = freq.bytes[2];
+  packet[9] = freq.bytes[3];
+
+  Serial.write(packet, sizeof(packet));
+}
+
 uint8_t i2cRead8(uint8_t reg) {
   Wire.beginTransmission(IMU_ADDR);
   Wire.write(reg);
@@ -216,13 +241,12 @@ bool i2cReadBytes(uint8_t reg, uint8_t *buffer, uint8_t len) {
 }
 
 void scanI2CBus() {
-  Serial.println("Scanning I2C bus...");
+
   bool found = false;
 
   for (uint8_t address = 1; address < 127; address++) {
     Wire.beginTransmission(address);
     if (Wire.endTransmission() == 0) {
-      Serial.printf("  Found device at 0x%02X\n", address);
       found = true;
     }
     delay(2);
@@ -231,7 +255,6 @@ void scanI2CBus() {
   if (!found) {
     Serial.println("  No I2C devices found.");
   }
-  Serial.println();
 }
 
 bool initIMU() {
@@ -263,7 +286,6 @@ void setup() {
   Serial.begin(115200);
   delay(500);
 
-  Serial.println("\nIMU Initialization...");
   setupSpeakerPwm();
   Wire.begin(SDA_PIN, SCL_PIN);
   Wire.setClock(400000);
@@ -288,19 +310,7 @@ void setup() {
 
   lastUpdateUs = micros();
 
-  Serial.printf("IMU detected, WHO_AM_I = 0x%02X\n", whoAmI);
-  float gWorldX = 0.0f;
-  float gWorldY = 0.0f;
-  mapMountedAxes(gravSx, gravSy, gravSz, &gWorldX, &gWorldY);
-  Serial.printf("Gravity baseline (sensor): X=%.3f Y=%.3f Z=%.3f m/s^2\n", gravSx,
-                gravSy, gravSz);
-  Serial.printf("Gravity baseline (world): X=%.3f Y=%.3f m/s^2\n", gWorldX,
-                gWorldY);
-  Serial.println("==============================================");
-  Serial.println("Touch GPIO4 (<30) => set current origin to 0,0");
-  Serial.println("Y only: 2.5 cm = 1 semitone, y=0 => A4 (440 Hz)");
-  Serial.println("  Y(cm)    Vy(m/s)   A_y(m/s^2)   Freq(Hz)");
-  Serial.println("==============================================");
+
 }
 
 void loop() {
@@ -381,7 +391,6 @@ void loop() {
   bool touched = touchValue < TOUCH_THRESHOLD;
   if (touched && !wasTouched) {
     zeroPositionReference();
-    Serial.println("Touch detected: origin reset to 0,0");
   }
   wasTouched = touched;
 
@@ -390,10 +399,9 @@ void loop() {
   if (fabsf(frequencyHz - lastFrequencyHz) >= 0.5f) {
     driveSpeakerFrequency(frequencyHz);
     lastFrequencyHz = frequencyHz;
+    // Send packet with incremented ID only when frequency is finalized
+    sendFrequencyPacket(packetId++, frequencyHz);
   }
-
-  Serial.printf("Y[%7.1f]  Vy[%6.2f]  Ay[%6.2f]  F[%7.2f]Hz  Tch[%3d]\n",
-                posYcm, velY, linAy, frequencyHz, touchValue);
 
   delay(20);
 }

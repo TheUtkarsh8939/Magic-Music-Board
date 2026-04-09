@@ -20,6 +20,66 @@ The built-in speaker plays whatever note your hand position corresponds to, givi
 
 5. **Play** – Move your hand around freely and create melodies based on your movements.
 
+
+## Wiring and Circuit
+![Wiring Diagram](https://github.com/user-attachments/assets/29f801d2-a075-45c1-a610-6a023422caad)
+
+## The Driver Program
+
+The Magic Music Board can stream frequency data to any connected desktop or computer via the **driver** – a Go application that receives audio packets from the board over serial and plays them back with different instrument tones.
+
+### How It Works
+
+1. **Serial Connection** – The ESP32 sends framed binary packets containing packet ID and frequency data at 115200 baud.
+
+2. **Real-Time Playback** – The driver decodes incoming packets and synthesizes audio in real time using the selected instrument tone.
+
+3. **Instrument Selection** – Choose from Guitar, Piano, Flute, Violin, Vocals, or Raw Frequency to match your performance style.
+
+### Running the Driver
+
+Build the driver from the `driver/` folder:
+
+```bash
+cd driver
+go build
+```
+
+Run with your serial port and desired instrument:
+
+```bash
+./driver -port COM5 -tone guitar -volume 0.3
+```
+
+### Available Tones
+
+Each instrument has a unique timbre based on harmonic profiles and vibrato characteristics:
+
+- **Guitar** – Warm, plucky tone with rapid decay (great for percussive gestures)
+- **Piano** – Resonant, sustained tone with bell-like quality
+- **Flute** – Pure, airy tone with gentle vibrato
+- **Violin** – Rich, expressive tone with natural vibrato
+- **Vocals** – Vocal-like tone with harmonic richness
+- **Raw** – Pure sine wave for testing and exploration
+
+### Command-Line Options
+
+- `-port` – Serial port name (e.g., `COM3`, `/dev/ttyUSB0`). Auto-detected if not specified.
+- `-baud` – Serial baud rate (default: 115200)
+- `-tone` – Instrument tone: `guitar`, `piano`, `flute`, `violin`, `vocals`, `raw` (default: `raw`)
+- `-volume` – Output volume from 0.0 to 1.0 (default: 0.25)
+- `-list-tones` – Print available instruments and exit
+
+### Serial Protocol
+
+Packets are framed with sync bytes for robust resynchronization:
+
+```
+[A5][5A] [PacketID uint32 LE] [Frequency float32 LE]
+```
+
+This ensures reliable communication even if debug output appears in the serial stream.
+
 ## Getting Started
 
 Check the `platformio.ini` for your board configuration. Make sure your IMU is properly calibrated before you start playing around with it so the pitch tracking is accurate.
